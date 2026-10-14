@@ -62,6 +62,16 @@ const shouldShowTimeLabel = (time: string): boolean => {
 const normalizeTableArea = (area?: Table["area"]): "inside" | "terrace" =>
   area === "terrace" ? "terrace" : "inside";
 
+export const getCapacityScheduleAreas = (
+  tables: Pick<Table, "area" | "capacity">[]
+): ("inside" | "terrace")[] => {
+  const capacities = { inside: 0, terrace: 0 };
+  tables.forEach((table) => {
+    capacities[normalizeTableArea(table.area)] += table.capacity || 0;
+  });
+  return (["inside", "terrace"] as const).filter((area) => capacities[area] > 0);
+};
+
 const getTableColumnMinWidthPx = (tableCount: number): number =>
   tableCount > 15 ? DENSE_TABLE_COLUMN_MIN_WIDTH_PX : DEFAULT_TABLE_COLUMN_MIN_WIDTH_PX;
 
@@ -639,7 +649,7 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
 
   const buildAreaLanes = (): ScheduleColumn[] => {
     const columns: ScheduleColumn[] = [];
-    ["inside", "terrace"].forEach((area) => {
+    getCapacityScheduleAreas(tables || []).forEach((area) => {
       const inArea = (reservations || [])
         .filter((r: Appointment) => areaOfReservation(r) === area)
         .map((r: Appointment) => ({ r, range: getReservationSlotRange(r) }))
@@ -653,7 +663,7 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
         }))
       );
 
-      // An area with nothing booked still gets one lane, so it stays visible and
+      // An area with capacity but nothing booked still gets one lane, so it stays visible and
       // clickable on an empty day.
       if (lanes.length === 0) lanes.push(new Set<number>());
 

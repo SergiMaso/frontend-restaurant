@@ -1,5 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { packIntoLanes } from "../DayCalendar";
+import { getCapacityScheduleAreas, packIntoLanes } from "../DayCalendar";
+
+describe("capacity-mode schedule areas", () => {
+  it("shows only the interior with 40 inside seats and no terrace seats", () => {
+    const tables = Array.from({ length: 40 }, () => ({ area: "inside" as const, capacity: 1 }));
+    expect(getCapacityScheduleAreas(tables)).toEqual(["inside"]);
+  });
+
+  it("keeps both areas visible when both have capacity, even on an empty day", () => {
+    expect(getCapacityScheduleAreas([
+      { area: "inside", capacity: 40 },
+      { area: "terrace", capacity: 10 },
+    ])).toEqual(["inside", "terrace"]);
+  });
+
+  it("hides zero-capacity areas even if a table record exists", () => {
+    expect(getCapacityScheduleAreas([
+      { area: "inside", capacity: 0 },
+      { area: "terrace", capacity: 10 },
+    ])).toEqual(["terrace"]);
+  });
+
+  it("shows no areas when no seats are configured", () => {
+    expect(getCapacityScheduleAreas([])).toEqual([]);
+  });
+});
 
 /**
  * Lane packing for the capacity-mode schedule.
