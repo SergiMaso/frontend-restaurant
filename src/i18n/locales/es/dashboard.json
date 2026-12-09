@@ -492,7 +492,7 @@
       "ai_system_prompt": "Prompt del sistema para IA",
       "whatsapp_enabled": "WhatsApp habilitado",
       "voice_enabled": "Llamadas de voz habilitadas",
-      "voice_provider": "Proveedor de voz: openai (Realtime), openai_live (GPT-Live) o google (Gemini Live)",
+      "voice_provider": "Proveedor de voz: OpenAI Realtime, OpenAI GPT-Live, Google Gemini Live o ElevenLabs",
       "openai_realtime_model": "Modelo OpenAI Realtime (ej: gpt-realtime-2)",
       "openai_realtime_voice": "Voz OpenAI Realtime: alloy, ash, ballad, coral, echo, sage, shimmer, verse, marin, cedar",
       "google_live_model": "Modelo de Gemini Live: gemini-3.8-live o gemini-3.8-live-extended-thinking (razona antes de responder)",

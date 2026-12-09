@@ -45,3 +45,12 @@ describe('ClientConfigManager — voice provider', () => {
     expect(block).toContain('(current)');
   });
 });
+
+it('mentions ElevenLabs in every translated provider description', () => {
+  for (const language of ['ca', 'es', 'en', 'it']) {
+    const translations = JSON.parse(readFileSync(
+      resolve(__dirname, `../../i18n/locales/${language}/dashboard.json`), 'utf8',
+    ));
+    expect(translations.config.keys.voice_provider.toLowerCase()).toContain('elevenlabs');
+  }
+});
