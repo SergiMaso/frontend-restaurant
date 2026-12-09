@@ -1227,3 +1227,29 @@ export async function toggleMediaActive(mediaId: number, active: boolean): Promi
 
   return response.json();
 }
+
+export interface VoiceCallCost {
+  call_sid: string;
+  started_at: string;
+  status: string;
+  complete: boolean;
+  reconciled: boolean;
+  known_subtotals: Record<string, string>;
+  entries: { id: string; provider: string; kind: string; quantity: unknown; amount: string | null; currency: string; status: string }[];
+}
+
+export async function getVoiceCallCosts(): Promise<VoiceCallCost[]> {
+  const response = await fetch(`${API_URL}/api/voice/calls/costs`, {
+    credentials: 'include', headers: getRestaurantHeaders(),
+  });
+  if (!response.ok) throw new Error(await getResponseErrorMessage(response, 'Could not load call costs'));
+  return response.json();
+}
+
+export async function reconcileVoiceCallCost(callSid: string): Promise<VoiceCallCost> {
+  const response = await fetch(`${API_URL}/api/voice/calls/${encodeURIComponent(callSid)}/cost/reconcile`, {
+    method: 'POST', credentials: 'include', headers: getRestaurantHeaders(),
+  });
+  if (!response.ok) throw new Error(await getResponseErrorMessage(response, 'Could not reconcile call costs'));
+  return response.json();
+}
