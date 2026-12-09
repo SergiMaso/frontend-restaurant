@@ -681,5 +681,23 @@
     "fromPeople": "Da",
     "lastSlot": "Non si può togliere l'ultimo turno. Per chiudere questo servizio, fallo dagli orari.",
     "ownerOnlyDeposits": "Solo il proprietario può modificare i depositi."
+  },
+  "voiceCosts": {
+    "title": "Costo delle chiamate",
+    "explanation": "Importi variabili per chiamata. Le tariffe calcolate sono provvisorie; costi fissi e imposte sono esclusi.",
+    "refresh": "Aggiorna",
+    "loading": "Caricamento…",
+    "empty": "Nessuna chiamata ElevenLabs.",
+    "confirmed": "Confermato",
+    "provisional": "Provvisorio",
+    "subtotal": "Subtotale noto",
+    "incomplete": "Mancano importi; questo subtotale non è il costo totale.",
+    "component": "Componente",
+    "amount": "Importo",
+    "state": "Stato",
+    "pending": "In attesa",
+    "reconcile": "Recupera addebito Twilio",
+    "estimated": "Stimato",
+    "incompleteStatus": "Incompleto"
   }
 }

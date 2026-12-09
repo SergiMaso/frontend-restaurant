@@ -1,3 +1,4 @@
+import VoiceCallCosts from './VoiceCallCosts';
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -95,6 +96,7 @@ const VOICE_PROVIDER_OPTIONS = [
   { value: 'openai', label: 'OpenAI Realtime' },
   { value: 'openai_live', label: 'OpenAI GPT-Live' },
   { value: 'google', label: 'Google Gemini Live' },
+  { value: 'elevenlabs', label: 'ElevenLabs · WhatsApp booking engine' },
 ];
 
 // IANA timezones we explicitly support. Anything else can be typed in via
@@ -371,6 +373,18 @@ const ClientConfigManager = () => {
                                     )}
                                   </SelectContent>
                                 </Select>
+                              ) : ['elevenlabs_reasoning_effort', 'elevenlabs_service_tier'].includes(config.key) ? (
+                                <Select value={editValue} onValueChange={setEditValue}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {(config.key === 'elevenlabs_reasoning_effort' ? ['none', 'low'] : ['default', 'fast']).map(value => (
+                                      <SelectItem key={value} value={value}>{value}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : config.key === 'elevenlabs_rates' ? (
+                                <textarea aria-label="ElevenLabs rates JSON" className="w-full min-h-32 border rounded p-2 font-mono text-xs"
+                                  value={editValue} onChange={event => setEditValue(event.target.value)} />
                               ) : config.key in REASONING_PICKERS ? (
                                 // A list, not free text: the API refuses anything
                                 // outside these values with a 400.
@@ -658,6 +672,7 @@ const ClientConfigManager = () => {
           </CardContent>
         </Card>
       )}
+      {isSuperadmin && <VoiceCallCosts />}
     </div>
   );
 };

@@ -681,5 +681,23 @@
     "fromPeople": "From",
     "lastSlot": "The last sitting can't be removed. To close this service, do it from the opening hours.",
     "ownerOnlyDeposits": "Only the owner can change deposits."
+  },
+  "voiceCosts": {
+    "title": "Call costs",
+    "explanation": "Variable amounts per call. Calculated charges are provisional; fixed costs and taxes are excluded.",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "empty": "No ElevenLabs calls yet.",
+    "confirmed": "Confirmed",
+    "provisional": "Provisional",
+    "subtotal": "Known subtotal",
+    "incomplete": "Some amounts are missing; this subtotal is not the total cost.",
+    "component": "Component",
+    "amount": "Amount",
+    "state": "Status",
+    "pending": "Pending",
+    "reconcile": "Fetch Twilio charge",
+    "estimated": "Estimated",
+    "incompleteStatus": "Incomplete"
   }
 }
