@@ -30,10 +30,13 @@ import { useTenantKey, DAY_RULE_DERIVED_KEYS } from "@/hooks/useTenantKey";
 import { useRestaurant } from "@/contexts/RestaurantContext";
 import { useAuth } from "@/contexts/AuthContext";
 
+import { Eye } from "lucide-react";
+
 interface OpeningHoursDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   date: Date;
+  onViewDay?: (date: Date) => void;
   initialData?: {
     status: string;
     lunch_start?: string | null;
@@ -46,7 +49,7 @@ interface OpeningHoursDialogProps {
   };
 }
 
-const OpeningHoursDialog = ({ open, onOpenChange, date, initialData }: OpeningHoursDialogProps) => {
+const OpeningHoursDialog = ({ open, onOpenChange, date, initialData, onViewDay }: OpeningHoursDialogProps) => {
   const queryClient = useQueryClient();
   const openingHoursKey = useTenantKey(["opening-hours"]);
   const [status, setStatus] = useState<string>("full_day");
@@ -193,15 +196,31 @@ const OpeningHoursDialog = ({ open, onOpenChange, date, initialData }: OpeningHo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("weeklySchedule.configureHours")}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg max-h-[88dvh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+        <DialogHeader className="text-left pr-6">
+          <DialogTitle className="font-display">{t("weeklySchedule.configureHours")}</DialogTitle>
+          <DialogDescription className="capitalize">
             {format(date, "EEEE, d MMMM yyyy", { locale: dateLocale })}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {onViewDay && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-full h-9 rounded-xl"
+            onClick={() => {
+              onOpenChange(false);
+              onViewDay(date);
+            }}
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            {t("calendar.viewDay")}
+          </Button>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Estat del restaurant */}
           <div className="space-y-2">
             <Label htmlFor="status">{t("weeklySchedule.restaurantStatus")}</Label>
@@ -220,25 +239,27 @@ const OpeningHoursDialog = ({ open, onOpenChange, date, initialData }: OpeningHo
 
           {/* Horaris de dinar */}
           {(status === "full_day" || status === "lunch_only") && (
-            <div className="space-y-2">
-              <Label className="text-base font-semibold">🍽️ {t("weeklySchedule.lunchSchedule")}</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="lunchStart">{t("weeklySchedule.openTime")}</Label>
+            <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+              <Label className="text-sm font-semibold">{t("weeklySchedule.lunchSchedule")}</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="lunchStart" className="text-xs text-muted-foreground">{t("weeklySchedule.openTime")}</Label>
                   <Input
                     id="lunchStart"
                     type="time"
                     value={lunchStart}
                     onChange={(e) => setLunchStart(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lunchEnd">{t("weeklySchedule.closeTime")}</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="lunchEnd" className="text-xs text-muted-foreground">{t("weeklySchedule.closeTime")}</Label>
                   <Input
                     id="lunchEnd"
                     type="time"
                     value={lunchEnd}
                     onChange={(e) => setLunchEnd(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
               </div>
@@ -247,25 +268,27 @@ const OpeningHoursDialog = ({ open, onOpenChange, date, initialData }: OpeningHo
 
           {/* Horaris de sopar */}
           {(status === "full_day" || status === "dinner_only") && (
-            <div className="space-y-2">
-              <Label className="text-base font-semibold">🌙 {t("weeklySchedule.dinnerSchedule")}</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="dinnerStart">{t("weeklySchedule.openTime")}</Label>
+            <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+              <Label className="text-sm font-semibold">{t("weeklySchedule.dinnerSchedule")}</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="dinnerStart" className="text-xs text-muted-foreground">{t("weeklySchedule.openTime")}</Label>
                   <Input
                     id="dinnerStart"
                     type="time"
                     value={dinnerStart}
                     onChange={(e) => setDinnerStart(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dinnerEnd">{t("weeklySchedule.closeTime")}</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="dinnerEnd" className="text-xs text-muted-foreground">{t("weeklySchedule.closeTime")}</Label>
                   <Input
                     id="dinnerEnd"
                     type="time"
                     value={dinnerEnd}
                     onChange={(e) => setDinnerEnd(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
               </div>
@@ -313,11 +336,11 @@ const OpeningHoursDialog = ({ open, onOpenChange, date, initialData }: OpeningHo
           </div>
 
           {/* Botons */}
-          <div className="flex gap-2 justify-end pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
+            <Button type="button" variant="outline" className="w-full sm:w-auto h-10 rounded-xl" onClick={() => onOpenChange(false)}>
               {tCommon("cancel")}
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit" className="w-full sm:w-auto h-10 rounded-xl" disabled={mutation.isPending}>
               {mutation.isPending ? tCommon("saving") : tCommon("save")}
             </Button>
           </div>

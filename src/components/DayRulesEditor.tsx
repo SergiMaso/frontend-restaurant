@@ -68,25 +68,27 @@ const Section = ({ title, summary, overridden, expanded, onToggle, onReset, rese
   onToggle: () => void; onReset?: () => void; resetTitle: string;
   children: React.ReactNode;
 }) => (
-  <div className="rounded-md border border-border/40">
-    <div className="flex items-center gap-2 px-2 py-1.5">
+  <div className="rounded-xl border border-border/60 bg-card/60">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2">
       <button
         type="button"
         onClick={onToggle}
-        className="flex items-center gap-1 text-sm hover:underline"
+        className="flex items-center gap-1.5 text-sm font-medium hover:underline shrink-0"
       >
         {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         {title}
       </button>
-      <span className="text-xs text-muted-foreground ml-auto">{summary}</span>
-      {/* Only offered once something IS overridden — the one way back to inheriting. */}
-      {overridden && onReset && (
-        <Button type="button" variant="ghost" size="sm" onClick={onReset} title={resetTitle}>
-          <RotateCcw className="h-3 w-3" />
-        </Button>
-      )}
+      <div className="flex items-center gap-1.5 min-w-0 ml-auto">
+        <span className="text-xs text-muted-foreground text-right break-words">{summary}</span>
+        {/* Only offered once something IS overridden — the one way back to inheriting. */}
+        {overridden && onReset && (
+          <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onReset} title={resetTitle}>
+            <RotateCcw className="h-3 w-3" />
+          </Button>
+        )}
+      </div>
     </div>
-    {expanded && <div className="px-3 pb-3 pt-1 space-y-2">{children}</div>}
+    {expanded && <div className="px-3 pb-3 pt-2 border-t border-border/40 space-y-2.5">{children}</div>}
   </div>
 );
 
@@ -262,17 +264,17 @@ const SlotRows = ({ slots, onChange }: {
     <div className="space-y-1.5">
       {times.map((time) => (
         <div key={time} className="flex items-center gap-2">
-          <span className="text-sm w-14 tabular-nums">{time}</span>
+          <span className="text-sm w-12 shrink-0 tabular-nums font-medium">{time}</span>
           <Input
             type="number" min="0" step="1"
             value={slots[time] == null ? "" : String(slots[time])}
             placeholder={t("dayRules.noLimit")}
             onChange={(e) => setCap(time, e.target.value)}
-            className="max-w-[110px] h-8"
+            className="flex-1 min-w-0 max-w-[110px] h-9 rounded-lg"
           />
-          <span className="text-xs text-muted-foreground">{t("dayRules.people")}</span>
+          <span className="text-xs text-muted-foreground shrink-0">{t("dayRules.people")}</span>
           <Button
-            type="button" variant="ghost" size="sm" className="ml-auto"
+            type="button" variant="ghost" size="icon" className="ml-auto h-8 w-8 shrink-0"
             disabled={lastOne}
             title={lastOne ? t("dayRules.lastSlot") : undefined}
             onClick={() => {
@@ -281,23 +283,24 @@ const SlotRows = ({ slots, onChange }: {
               onChange(next);
             }}
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </Button>
         </div>
       ))}
 
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1.5">
         <Input
           type="time" value={newTime}
           onChange={(e) => setNewTime(e.target.value)}
-          className="max-w-[120px] h-8"
+          className="w-full sm:max-w-[140px] min-w-0 h-9 rounded-lg"
         />
         <Button
           type="button" variant="outline" size="sm"
+          className="w-full sm:w-auto h-9 rounded-lg"
           disabled={!newTime || newTime in slots}
           onClick={() => { onChange({ ...slots, [newTime]: null }); setNewTime(""); }}
         >
-          <Plus className="h-3 w-3 mr-1" />
+          <Plus className="h-3.5 w-3.5 mr-1" />
           {t("dayRules.addSlot")}
         </Button>
       </div>
@@ -335,33 +338,39 @@ const PaymentRows = ({ block, inherited, readOnly = false, onChange }: {
       </div>
 
       {required && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Label className="text-xs">{t("dayRules.amountPerPerson")}</Label>
-          <Input
-            type="number" min="0" step="0.01"
-            disabled={readOnly}
-            value={block?.amount == null ? "" : String(block.amount)}
-            /* Empty shows the inherited figure as a placeholder, so "not set here"
-               never looks like "set to nothing". */
-            placeholder={inherited?.amount != null ? String(inherited.amount) : "–"}
-            onChange={(e) => patch({
-              amount: e.target.value.trim() === "" ? undefined : Number.parseFloat(e.target.value),
-            })}
-            className="max-w-[110px] h-8"
-          />
-          <span className="text-xs text-muted-foreground">{inherited?.currency || "EUR"}</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div className="space-y-1 min-w-0">
+            <Label className="text-xs text-muted-foreground">{t("dayRules.amountPerPerson")}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number" min="0" step="0.01"
+                disabled={readOnly}
+                value={block?.amount == null ? "" : String(block.amount)}
+                /* Empty shows the inherited figure as a placeholder, so "not set here"
+                   never looks like "set to nothing". */
+                placeholder={inherited?.amount != null ? String(inherited.amount) : "–"}
+                onChange={(e) => patch({
+                  amount: e.target.value.trim() === "" ? undefined : Number.parseFloat(e.target.value),
+                })}
+                className="w-full min-w-0 h-9 rounded-lg"
+              />
+              <span className="text-xs text-muted-foreground shrink-0">{inherited?.currency || "EUR"}</span>
+            </div>
+          </div>
 
-          <Label className="text-xs ml-2">{t("dayRules.fromPeople")}</Label>
-          <Input
-            type="number" min="1" step="1"
-            disabled={readOnly}
-            value={block?.min_people == null ? "" : String(block.min_people)}
-            placeholder={inherited?.minPeople != null ? String(inherited.minPeople) : "1"}
-            onChange={(e) => patch({
-              min_people: e.target.value.trim() === "" ? undefined : Number.parseInt(e.target.value, 10),
-            })}
-            className="max-w-[90px] h-8"
-          />
+          <div className="space-y-1 min-w-0">
+            <Label className="text-xs text-muted-foreground">{t("dayRules.fromPeople")}</Label>
+            <Input
+              type="number" min="1" step="1"
+              disabled={readOnly}
+              value={block?.min_people == null ? "" : String(block.min_people)}
+              placeholder={inherited?.minPeople != null ? String(inherited.minPeople) : "1"}
+              onChange={(e) => patch({
+                min_people: e.target.value.trim() === "" ? undefined : Number.parseInt(e.target.value, 10),
+              })}
+              className="w-full min-w-0 h-9 rounded-lg"
+            />
+          </div>
         </div>
       )}
     </div>

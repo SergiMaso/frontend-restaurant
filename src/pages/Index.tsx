@@ -28,6 +28,9 @@ import {
   MoreHorizontal,
   Moon,
   Sun,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -108,7 +111,29 @@ const Index = () => {
   const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [scheduleFullscreen, setScheduleFullscreen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("reserbot-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [weeklyOpen, setWeeklyOpen] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
   const [prefilledTime, setPrefilledTime] = useState<string | null>(null);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("reserbot-sidebar-collapsed", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [prefilledTableId, setPrefilledTableId] = useState<number | null>(null);
 
   const [searchParams] = useSearchParams();
@@ -356,35 +381,67 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row">
-      {/* DESKTOP SIDEBAR (>= lg) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-sidebar text-sidebar-foreground border-r border-sidebar-border z-30">
-        {/* Brand */}
-        <div className="flex items-center gap-3 px-5 h-16 border-b border-sidebar-border shrink-0">
-          <div className="h-9 w-9 rounded-xl overflow-hidden bg-white/10 p-1 shrink-0 shadow-sm">
+      {/* DESKTOP SIDEBAR (>= lg, collapsible to 68px icon rail) */}
+      <aside
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-sidebar text-sidebar-foreground border-r border-sidebar-border z-30 transition-[width] duration-200 ${
+          sidebarCollapsed ? "lg:w-[68px]" : "lg:w-64"
+        }`}
+      >
+        {/* Brand + Collapse Toggle */}
+        <div
+          className={`flex items-center h-16 border-b border-sidebar-border shrink-0 ${
+            sidebarCollapsed ? "justify-center px-2" : "gap-2.5 px-4"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={sidebarCollapsed ? toggleSidebar : undefined}
+            title={sidebarCollapsed ? restaurantName : undefined}
+            className={`h-9 w-9 rounded-xl overflow-hidden bg-white/10 p-1 shrink-0 shadow-sm ${
+              sidebarCollapsed ? "cursor-pointer hover:bg-white/15 transition-colors" : "cursor-default"
+            }`}
+          >
             <img src="/logo.svg" alt="ReserBot" className="h-full w-full object-contain" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-base font-bold text-white truncate leading-tight">
-              {restaurantName}
-            </h1>
-            <p className="text-[11px] text-sidebar-foreground/60 truncate">ReserBot</p>
-          </div>
+          </button>
+          {!sidebarCollapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-base font-bold text-white truncate leading-tight">
+                  {restaurantName}
+                </h1>
+                <p className="text-[11px] text-sidebar-foreground/60 truncate">ReserBot</p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label="Collapse sidebar"
+                className="h-8 w-8 rounded-lg text-sidebar-foreground/65 hover:text-white hover:bg-sidebar-accent shrink-0"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Quick New Reservation CTA */}
-        <div className="p-4 pb-2 shrink-0">
+        <div className={sidebarCollapsed ? "p-2.5 pb-1 shrink-0" : "p-4 pb-2 shrink-0"}>
           <Button
             onClick={() => openNewReservation()}
             disabled={!isOnline}
-            className="w-full h-10 rounded-xl bg-gradient-to-r from-primary to-accent text-white hover:opacity-95 shadow-elegant font-medium"
+            title={sidebarCollapsed ? t("stats.newReservation") : undefined}
+            aria-label={t("stats.newReservation")}
+            className={`h-10 rounded-xl bg-gradient-to-r from-primary to-accent text-white hover:opacity-95 shadow-elegant font-medium ${
+              sidebarCollapsed ? "w-full px-0 justify-center" : "w-full"
+            }`}
           >
-            <Plus className="h-4 w-4 mr-2" />
-            {t("stats.newReservation")}
+            <Plus className={sidebarCollapsed ? "h-5 w-5" : "h-4 w-4 mr-2"} />
+            {!sidebarCollapsed && t("stats.newReservation")}
           </Button>
         </div>
 
         {/* Sidebar navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+        <nav className={`flex-1 overflow-y-auto py-3 space-y-5 ${sidebarCollapsed ? "px-2" : "px-3"}`}>
           <div className="space-y-1">
             {primaryNav.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -393,14 +450,18 @@ const Index = () => {
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  title={sidebarCollapsed ? label : undefined}
+                  aria-label={label}
+                  className={`w-full flex items-center rounded-xl text-sm font-medium transition-all ${
+                    sidebarCollapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2.5"
+                  } ${
                     active
                       ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{label}</span>
+                  {!sidebarCollapsed && <span className="truncate">{label}</span>}
                 </button>
               );
             })}
@@ -414,49 +475,80 @@ const Index = () => {
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  title={sidebarCollapsed ? label : undefined}
+                  aria-label={label}
+                  className={`w-full flex items-center rounded-xl text-sm font-medium transition-all ${
+                    sidebarCollapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2.5"
+                  } ${
                     active
                       ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                       : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{label}</span>
+                  {!sidebarCollapsed && <span className="truncate">{label}</span>}
                 </button>
               );
             })}
           </div>
         </nav>
 
-        {/* Sidebar footer user summary */}
-        <div className="p-3 border-t border-sidebar-border shrink-0">
-          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-sidebar-accent/60">
-            <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
-                {user ? getInitials(user.full_name) : "U"}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-white truncate">{user?.full_name}</p>
-              <p className="text-[11px] text-sidebar-foreground/60 truncate capitalize">
-                {getRoleLabel(user?.role)}
-              </p>
+        {/* Sidebar footer user summary + expand button when collapsed */}
+        <div className={`border-t border-sidebar-border shrink-0 ${sidebarCollapsed ? "p-2 space-y-2" : "p-3"}`}>
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label="Expand sidebar"
+                className="h-9 w-9 rounded-xl text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleLogout}
+                title={t("userMenu.logout")}
+                className="h-9 w-9 rounded-xl text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleLogout}
-              title={t("userMenu.logout")}
-              className="h-8 w-8 rounded-lg text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-sidebar-accent/60">
+              <Avatar className="h-8 w-8 shrink-0">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+                  {user ? getInitials(user.full_name) : "U"}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-white truncate">{user?.full_name}</p>
+                <p className="text-[11px] text-sidebar-foreground/60 truncate capitalize">
+                  {getRoleLabel(user?.role)}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleLogout}
+                title={t("userMenu.logout")}
+                className="h-8 w-8 rounded-lg text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </aside>
 
       {/* MAIN COLUMN */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${
+          sidebarCollapsed ? "lg:pl-[68px]" : "lg:pl-64"
+        }`}
+      >
         {/* Offline Banner */}
         {!isOnline && (
           <div className="bg-amber-500 text-white px-4 py-2 text-xs sm:text-sm font-medium text-center flex items-center justify-center gap-2">
@@ -625,24 +717,38 @@ const Index = () => {
 
           {/* CALENDAR / SCHEDULE CONFIG VIEW */}
           {activeTab === "calendario" && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <Suspense fallback={lazyContentFallback}>
-                <Card className="border-border/60 shadow-card rounded-2xl">
-                  <CardHeader className="p-4 sm:p-6">
-                    <CardTitle>{t("calendarTab.weeklyConfig")}</CardTitle>
-                    <CardDescription>{t("calendarTab.weeklyConfigDesc")}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-4 sm:p-6 pt-0">
-                    <WeeklyScheduleManager />
-                  </CardContent>
+                <Card className="border-border/60 shadow-card rounded-2xl overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setWeeklyOpen((prev) => !prev)}
+                    aria-expanded={weeklyOpen}
+                    className="w-full flex items-center justify-between gap-3 p-4 sm:px-6 sm:py-4 text-left hover:bg-muted/30 transition-colors"
+                  >
+                    <CardTitle className="font-display text-base sm:text-lg">
+                      {t("calendarTab.weeklyConfig")}
+                    </CardTitle>
+                    <ChevronDown
+                      className={`h-4 w-4 text-muted-foreground transition-transform duration-200 shrink-0 ${
+                        weeklyOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {weeklyOpen && (
+                    <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 pt-0">
+                      <WeeklyScheduleManager />
+                    </CardContent>
+                  )}
                 </Card>
 
                 <Card className="border-border/60 shadow-card rounded-2xl">
-                  <CardHeader className="p-4 sm:p-6">
-                    <CardTitle>{t("calendarTab.calendarExceptions")}</CardTitle>
-                    <CardDescription>{t("calendarTab.calendarExceptionsDesc")}</CardDescription>
+                  <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-3">
+                    <CardTitle className="font-display text-base sm:text-lg">
+                      {t("calendarTab.calendarExceptions")}
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-6 pt-0">
+                  <CardContent className="p-3 sm:p-6 pt-1">
                     <OpeningHoursCalendar
                       onViewDay={(date) => {
                         setSelectedDate(date);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Clock, Save, AlertCircle, X } from "lucide-react";
+import { Clock, Save, AlertCircle, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,25 +86,78 @@ const slotSummary = (slots?: string[]) => {
   const getDayColor = (status: string) => {
     switch (status) {
       case "closed":
-        return "bg-red-100 hover:bg-red-200 text-red-700 border-red-300";
+        return "bg-rose-500/10 hover:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25";
       case "lunch_only":
+        return "bg-amber-500/10 hover:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30";
       case "dinner_only":
-        return "bg-yellow-100 hover:bg-yellow-200 text-yellow-700 border-yellow-300";
+        return "bg-orange-500/10 hover:bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30";
       case "full_day":
-        return "bg-green-100 hover:bg-green-200 text-green-700 border-green-300";
+        return "bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25";
       default:
-        return "bg-gray-100 hover:bg-gray-200";
+        return "bg-muted/50 hover:bg-muted border-border";
     }
   };
 
-  const getStatusIcon = (status: string) => {
+  const getStatusDot = (status: string) => {
     switch (status) {
-      case "closed": return "🔴";
-      case "lunch_only": return "🍽️";
-      case "dinner_only": return "🌙";
-      case "full_day": return "🟢";
-      default: return "";
+      case "closed": return "bg-rose-500";
+      case "lunch_only": return "bg-amber-400";
+      case "dinner_only": return "bg-orange-500";
+      case "full_day": return "bg-emerald-500";
+      default: return "bg-muted-foreground";
     }
+  };
+
+  const renderHoursLines = (day: WeeklyDefault, compact = false) => {
+    if (day.status === "closed") {
+      return (
+        <span className="text-[11px] opacity-80 font-medium">
+          {t("calendar.closed")}
+        </span>
+      );
+    }
+    const lunchText =
+      day.status === "full_day" || day.status === "lunch_only"
+        ? slotSummary(day.slot_times?.lunch)
+          ? slotSummary(day.slot_times?.lunch)
+          : day.slot_mode === "fixed"
+            ? t("calendar.noSittings")
+            : day.lunch_start
+              ? `${day.lunch_start?.slice(0, 5)}–${day.lunch_end?.slice(0, 5)}`
+              : ""
+        : "";
+
+    const dinnerText =
+      day.status === "full_day" || day.status === "dinner_only"
+        ? slotSummary(day.slot_times?.dinner)
+          ? slotSummary(day.slot_times?.dinner)
+          : day.slot_mode === "fixed"
+            ? t("calendar.noSittings")
+            : day.dinner_start
+              ? `${day.dinner_start?.slice(0, 5)}–${day.dinner_end?.slice(0, 5)}`
+              : ""
+        : "";
+
+    if (compact) {
+      return (
+        <div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5 text-[11px] opacity-85 tabular-nums">
+          {lunchText && <span>{lunchText}</span>}
+          {lunchText && dinnerText && <span className="opacity-40">·</span>}
+          {dinnerText && <span>{dinnerText}</span>}
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col items-center text-[10px] opacity-85 tabular-nums leading-tight gap-0.5">
+        {lunchText && (
+          <span title={day.slot_times?.lunch?.join(" · ")}>{lunchText}</span>
+        )}
+        {dinnerText && (
+          <span title={day.slot_times?.dinner?.join(" · ")}>{dinnerText}</span>
+        )}
+      </div>
+    );
   };
 
   if (isLoading) {
@@ -130,54 +183,42 @@ const slotSummary = (slots?: string[]) => {
 
   return (
     <div className="space-y-3">
-      {/* Grid de botons més petit i compacte */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+      {/* Mobile compact list (< md) */}
+      <div className="md:hidden space-y-1.5">
+        {weeklyDefaults?.map((day) => (
+          <button
+            key={day.day_of_week}
+            type="button"
+            onClick={() => handleDayClick(day)}
+            className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-all active:scale-[0.99] ${getDayColor(day.status)}`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+              <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${getStatusDot(day.status)}`} />
+              <span className="font-semibold text-sm">{getDayName(day.day_of_week)}</span>
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              {renderHoursLines(day, true)}
+              <ChevronRight className="h-4 w-4 opacity-50 shrink-0" />
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Desktop 7-column grid (>= md) */}
+      <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-7 gap-2">
         {weeklyDefaults?.map((day) => (
           <Button
             key={day.day_of_week}
             onClick={() => handleDayClick(day)}
             variant="outline"
-            className={`h-auto min-h-[80px] flex flex-col items-center justify-center gap-1 transition-all text-xs p-2 ${getDayColor(day.status)}`}
+            className={`h-auto min-h-[84px] rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all text-xs p-2.5 ${getDayColor(day.status)}`}
           >
-            <span className="text-lg">{getStatusIcon(day.status)}</span>
+            <span className={`h-2.5 w-2.5 rounded-full ${getStatusDot(day.status)}`} />
             <span className="font-semibold text-xs">{getDayName(day.day_of_week)}</span>
-            {day.status !== "closed" && (
-              <div className="flex flex-col items-center text-[10px] opacity-80">
-                {/* In fixed mode the window is not bookable — only the sittings are — so
-                    showing "13:00-16:00" here describes hours a booking is refused at,
-                    exactly as it did in the month calendar. Three then a count, because
-                    these buttons are narrower than a calendar cell. */}
-                {(day.status === "full_day" || day.status === "lunch_only") && (
-                  slotSummary(day.slot_times?.lunch)
-                    ? <span title={day.slot_times?.lunch?.join(" · ")}>
-                        🍽️ {slotSummary(day.slot_times?.lunch)}
-                      </span>
-                    : day.slot_mode === 'fixed'
-                      ? <span className="italic opacity-70">🍽️ {t("calendar.noSittings")}</span>
-                      : day.lunch_start && (
-                          <span>🍽️ {day.lunch_start?.slice(0,5)}-{day.lunch_end?.slice(0,5)}</span>
-                        )
-                )}
-                {(day.status === "full_day" || day.status === "dinner_only") && (
-                  slotSummary(day.slot_times?.dinner)
-                    ? <span title={day.slot_times?.dinner?.join(" · ")}>
-                        🌙 {slotSummary(day.slot_times?.dinner)}
-                      </span>
-                    : day.slot_mode === 'fixed'
-                      ? <span className="italic opacity-70">🌙 {t("calendar.noSittings")}</span>
-                      : day.dinner_start && (
-                          <span>🌙 {day.dinner_start?.slice(0,5)}-{day.dinner_end?.slice(0,5)}</span>
-                        )
-                )}
-              </div>
-            )}
+            {renderHoursLines(day, false)}
           </Button>
         ))}
       </div>
-
-      <p className="text-xs text-muted-foreground text-center">
-        {t("weeklySchedule.clickToConfig")}
-      </p>
 
       {/* Modal d'edició */}
       {selectedDay && (
@@ -274,7 +315,7 @@ const DayEditorDialog = ({ day, open, onOpenChange, onSave, isLoading }: DayEdit
           list made this taller than the viewport, and with no limit the save and
           close buttons simply went off the bottom of the screen with no way to
           reach them. */}
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5" />
@@ -304,25 +345,27 @@ const DayEditorDialog = ({ day, open, onOpenChange, onSave, isLoading }: DayEdit
 
           {/* Horaris de dinar */}
           {(status === "full_day" || status === "lunch_only") && (
-            <div className="space-y-2">
-              <Label className="text-base font-semibold">🍽️ {t("weeklySchedule.lunchSchedule")}</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="lunch-start">{t("weeklySchedule.openTime")}</Label>
+            <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+              <Label className="text-sm font-semibold">{t("weeklySchedule.lunchSchedule")}</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="lunch-start" className="text-xs text-muted-foreground">{t("weeklySchedule.openTime")}</Label>
                   <Input
                     id="lunch-start"
                     type="time"
                     value={lunchStart}
                     onChange={(e) => setLunchStart(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lunch-end">{t("weeklySchedule.closeTime")}</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="lunch-end" className="text-xs text-muted-foreground">{t("weeklySchedule.closeTime")}</Label>
                   <Input
                     id="lunch-end"
                     type="time"
                     value={lunchEnd}
                     onChange={(e) => setLunchEnd(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
               </div>
@@ -331,25 +374,27 @@ const DayEditorDialog = ({ day, open, onOpenChange, onSave, isLoading }: DayEdit
 
           {/* Horaris de sopar */}
           {(status === "full_day" || status === "dinner_only") && (
-            <div className="space-y-2">
-              <Label className="text-base font-semibold">🌙 {t("weeklySchedule.dinnerSchedule")}</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="dinner-start">{t("weeklySchedule.openTime")}</Label>
+            <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+              <Label className="text-sm font-semibold">{t("weeklySchedule.dinnerSchedule")}</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="dinner-start" className="text-xs text-muted-foreground">{t("weeklySchedule.openTime")}</Label>
                   <Input
                     id="dinner-start"
                     type="time"
                     value={dinnerStart}
                     onChange={(e) => setDinnerStart(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dinner-end">{t("weeklySchedule.closeTime")}</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="dinner-end" className="text-xs text-muted-foreground">{t("weeklySchedule.closeTime")}</Label>
                   <Input
                     id="dinner-end"
                     type="time"
                     value={dinnerEnd}
                     onChange={(e) => setDinnerEnd(e.target.value)}
+                    className="w-full min-w-0 h-10 rounded-xl"
                   />
                 </div>
               </div>
@@ -394,16 +439,17 @@ const DayEditorDialog = ({ day, open, onOpenChange, onSave, isLoading }: DayEdit
         </div>
 
         {/* Botons */}
-        <div className="flex gap-2 justify-end">
+        <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
           <Button
             variant="outline"
+            className="w-full sm:w-auto h-10 rounded-xl"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
             <X className="h-4 w-4 mr-2" />
             {tCommon("cancel")}
           </Button>
-          <Button onClick={handleSave} disabled={isLoading}>
+          <Button className="w-full sm:w-auto h-10 rounded-xl" onClick={handleSave} disabled={isLoading}>
             <Save className="h-4 w-4 mr-2" />
             {isLoading ? tCommon("saving") : tCommon("save")}
           </Button>

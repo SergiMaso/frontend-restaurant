@@ -100,13 +100,13 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "closed":
-        return "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/50";
+        return "bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20";
       case "lunch_only":
-        return "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-200 dark:hover:bg-yellow-900/50";
+        return "bg-amber-500/10 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20";
       case "dinner_only":
-        return "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 hover:bg-orange-200 dark:hover:bg-orange-900/50";
+        return "bg-orange-500/10 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 hover:bg-orange-500/20";
       case "full_day":
-        return "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/50";
+        return "bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20";
       default:
         return "hover:bg-accent/10";
     }
@@ -158,40 +158,40 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
       </div>
 
       {/* Llegenda */}
-      <div className="flex flex-wrap gap-3 text-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-green-500" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-emerald-500" />
           <span>{t("calendar.fullDay")}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-yellow-500" />
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-amber-400" />
           <span>{t("calendar.lunchOnly")}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-orange-500" />
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-orange-500" />
           <span>{t("calendar.dinnerOnly")}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-red-500" />
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-rose-500" />
           <span>{t("calendar.closed")}</span>
         </div>
-        <div className="flex items-center gap-2 sm:ml-auto sm:pl-6 sm:border-l sm:border-border/60">
-          <span className="inline-flex items-center justify-center h-5 w-5 rounded-full
+        <div className="flex items-center gap-1.5 sm:ml-auto sm:pl-4 sm:border-l sm:border-border/60">
+          <span className="inline-flex items-center justify-center h-4 w-4 sm:h-5 sm:w-5 rounded-full
                            bg-violet-500 text-white ring-2 ring-violet-500/25 shadow-sm">
-            <PenLine className="h-3 w-3" />
+            <PenLine className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
           </span>
           <span>{t("calendar.editedDay")}</span>
         </div>
       </div>
 
       {/* Calendari */}
-      <div className="border border-border/50 rounded-lg overflow-hidden bg-card">
+      <div className="border border-border/60 rounded-xl overflow-hidden bg-card">
         {/* Dies de la setmana */}
         <div className="grid grid-cols-7 border-b border-border/50 bg-muted/50">
           {["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((day) => (
             <div
               key={day}
-              className="p-3 text-center text-sm font-semibold text-muted-foreground"
+              className="py-2 sm:p-3 text-center text-xs sm:text-sm font-semibold text-muted-foreground"
             >
               {t(`daysLetter.${day}`, { ns: "common" })}
             </div>
@@ -202,7 +202,7 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
         <div className="grid grid-cols-7">
           {/* Espais buits abans del primer dia */}
           {Array.from({ length: startingDayIndex }).map((_, index) => (
-            <div key={`empty-${index}`} className="aspect-square border-r border-b border-border/30 bg-muted/20" />
+            <div key={`empty-${index}`} className="min-h-[54px] md:aspect-square border-r border-b border-border/30 bg-muted/20" />
           ))}
 
           {/* Dies del mes */}
@@ -250,47 +250,57 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
             return (
               <div
                 key={day.toISOString()}
-                className={`aspect-square border-r border-b border-border/30 p-2 cursor-pointer transition-all relative group ${getStatusColor(
+                className={`min-h-[54px] md:aspect-square border-r border-b border-border/30 p-1.5 md:p-2 cursor-pointer transition-all relative group ${getStatusColor(
                   status
                 )} ${today ? "ring-2 ring-primary ring-inset" : ""}`}
                 onClick={() => handleDayClick(day)}
               >
                 <div className="flex flex-col h-full">
                   {/* Header del dia */}
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center justify-between md:mb-1">
                     <span className="flex items-center gap-1">
-                      <span className={`text-lg font-semibold ${today ? "text-primary" : ""}`}>
+                      <span className={`text-sm md:text-lg font-semibold tabular-nums leading-none ${today ? "text-primary" : ""}`}>
                         {format(day, "d")}
                       </span>
                       {/* This date overrides its weekday. Without it an edited day and an
                           inherited one look the same, so there is no way to tell which
                           days a change to the weekly schedule will actually reach. */}
                       {isEdited && (
-                        <span
-                          className="inline-flex items-center justify-center h-5 w-5 rounded-full
-                                     bg-violet-500 text-white ring-2 ring-white/70 shadow-sm shrink-0"
-                          title={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
-                          aria-label={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
-                        >
-                          <PenLine className="h-3 w-3" />
-                        </span>
+                        <>
+                          <span
+                            className="md:hidden inline-block h-2 w-2 rounded-full bg-violet-500 shrink-0"
+                            title={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
+                            aria-label={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
+                          />
+                          <span
+                            className="hidden md:inline-flex items-center justify-center h-5 w-5 rounded-full
+                                       bg-violet-500 text-white ring-2 ring-white/70 shadow-sm shrink-0"
+                            title={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
+                            aria-label={`${t("calendar.editedDay")}: ${editedParts.join(", ")}`}
+                          >
+                            <PenLine className="h-3 w-3" />
+                          </span>
+                        </>
                       )}
                     </span>
-                    <span className="text-xl">{getStatusIcon(status)}</span>
+                    <span className="hidden md:inline text-xl">{getStatusIcon(status)}</span>
                   </div>
 
-                  {/* Nombre de reserves */}
+                  {/* Nombre de reserves — compact number pill on mobile, full label on desktop */}
                   {reservationsCount > 0 && (
-                    <div className="mb-2">
-                      <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                    <div className="mt-auto md:mt-0 md:mb-2">
+                      <span className="md:hidden inline-flex items-center justify-center min-w-[20px] h-[18px] px-1 rounded-full bg-background/80 text-foreground text-[10px] font-bold tabular-nums shadow-xs">
+                        {reservationsCount}
+                      </span>
+                      <Badge variant="secondary" className="hidden md:inline-flex text-xs px-1.5 py-0">
                         {reservationsCount} {reservationsCount === 1 ? t("calendar.reservation") : t("calendar.reservations_plural")}
                       </Badge>
                     </div>
                   )}
 
-                  {/* Horaris */}
+                  {/* Horaris — desktop only to avoid overlapping inside narrow 48px mobile cells */}
                   {hours && (status === "full_day" || status === "lunch_only" || status === "dinner_only") && (
-                    <div className="mt-auto space-y-0.5">
+                    <div className="hidden md:block mt-auto space-y-0.5">
                       {/* In fixed mode the service window is not what can be booked — only
                           the configured sittings are — so showing "13:00-16:00" describes
                           something the booking path will refuse. The times come from the
@@ -336,9 +346,9 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
                     </div>
                   )}
 
-                  {/* Notes */}
+                  {/* Notes (desktop only) */}
                   {hours?.notes && (
-                    <div className="mt-1">
+                    <div className="hidden md:block mt-1">
                       <Badge variant="outline" className="text-xs">
                         {hours.notes.substring(0, 15)}
                         {hours.notes.length > 15 ? "..." : ""}
@@ -346,8 +356,8 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
                     </div>
                   )}
 
-                  {/* Botons d'acció (apareixen en hover) */}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
+                  {/* Botons d'acció (només hover en desktop; en mòbil clicar obre el diàleg) */}
+                  <div className="hidden md:flex absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex-col items-center justify-center gap-2 p-2">
                     <Button
                       size="sm"
                       variant="secondary"
@@ -374,17 +384,6 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
         </div>
       </div>
 
-      {/* Informació addicional */}
-      <div className="text-sm text-muted-foreground bg-muted/30 p-4 rounded-lg">
-        <p className="font-semibold mb-2">ℹ️ {t("calendar.info")}:</p>
-        <ul className="space-y-1 list-disc list-inside">
-          <li>{t("calendar.infoHover")}</li>
-          <li><strong>{t("calendar.edit")}</strong>: {t("calendar.infoEdit")}</li>
-          <li><strong>{t("calendar.viewDay")}</strong>: {t("calendar.infoViewDay")}</li>
-          <li>{t("calendar.infoDefault")}</li>
-        </ul>
-      </div>
-
       {/* Diàleg d'edició */}
       {selectedDate && (
         <OpeningHoursDialog
@@ -392,6 +391,7 @@ const OpeningHoursCalendar = ({ onViewDay }: OpeningHoursCalendarProps) => {
           onOpenChange={setDialogOpen}
           date={selectedDate}
           initialData={getHoursForSelectedDay()}
+          onViewDay={onViewDay}
         />
       )}
     </div>
