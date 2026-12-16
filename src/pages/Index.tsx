@@ -113,10 +113,14 @@ const Index = () => {
   const [scheduleFullscreen, setScheduleFullscreen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("reserbot-sidebar-collapsed") === "true";
+      const saved = localStorage.getItem("reserbot-sidebar-collapsed");
+      if (saved === "true") return true;
+      if (saved === "false") return false;
     } catch {
-      return false;
+      // ignore storage errors
     }
+    // On landscape iPads / compact desktops (1024-1279px), default to icon rail for maximum table grid space
+    return typeof window !== "undefined" && window.innerWidth >= 1024 && window.innerWidth < 1280;
   });
   const [weeklyOpen, setWeeklyOpen] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerWidth >= 768 : true
@@ -387,7 +391,7 @@ const Index = () => {
           sidebarCollapsed ? "lg:w-[68px]" : "lg:w-64"
         }`}
       >
-        {/* Brand + Collapse Toggle */}
+        {/* Brand */}
         <div
           className={`flex items-center h-16 border-b border-sidebar-border shrink-0 ${
             sidebarCollapsed ? "justify-center px-2" : "gap-2.5 px-4"
@@ -404,23 +408,12 @@ const Index = () => {
             <img src="/logo.svg" alt="ReserBot" className="h-full w-full object-contain" />
           </button>
           {!sidebarCollapsed && (
-            <>
-              <div className="min-w-0 flex-1">
-                <h1 className="font-display text-base font-bold text-white truncate leading-tight">
-                  {restaurantName}
-                </h1>
-                <p className="text-[11px] text-sidebar-foreground/60 truncate">ReserBot</p>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleSidebar}
-                aria-label="Collapse sidebar"
-                className="h-8 w-8 rounded-lg text-sidebar-foreground/65 hover:text-white hover:bg-sidebar-accent shrink-0"
-              >
-                <PanelLeftClose className="h-4 w-4" />
-              </Button>
-            </>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-base font-bold text-white truncate leading-tight">
+                {restaurantName}
+              </h1>
+              <p className="text-[11px] text-sidebar-foreground/60 truncate">ReserBot</p>
+            </div>
           )}
         </div>
 
@@ -493,25 +486,16 @@ const Index = () => {
           </div>
         </nav>
 
-        {/* Sidebar footer user summary + expand button when collapsed */}
-        <div className={`border-t border-sidebar-border shrink-0 ${sidebarCollapsed ? "p-2 space-y-2" : "p-3"}`}>
+        {/* Sidebar footer user summary */}
+        <div className={`border-t border-sidebar-border shrink-0 ${sidebarCollapsed ? "p-2" : "p-3"}`}>
           {sidebarCollapsed ? (
-            <div className="flex flex-col items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleSidebar}
-                aria-label="Expand sidebar"
-                className="h-9 w-9 rounded-xl text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-              </Button>
+            <div className="flex flex-col items-center">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleLogout}
                 title={t("userMenu.logout")}
-                className="h-9 w-9 rounded-xl text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
+                className="h-10 w-10 rounded-xl text-sidebar-foreground/75 hover:text-white hover:bg-sidebar-accent"
               >
                 <LogOut className="h-4 w-4" />
               </Button>
@@ -559,8 +543,22 @@ const Index = () => {
 
         {/* Sticky Compact Top Header */}
         <header className="sticky top-0 z-20 h-14 sm:h-16 border-b border-border/70 bg-background/85 backdrop-blur-xl px-3 sm:px-6 flex items-center justify-between gap-2">
-          {/* Left: Brand on mobile, Section Title on desktop */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          {/* Left: Brand on mobile, Sidebar Toggle + Section Title on desktop */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expandir menú" : "Minimitzar menú"}
+              className="hidden lg:inline-flex h-10 w-10 rounded-xl border-border/80 bg-card hover:bg-muted text-foreground shadow-xs shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-5 w-5" />
+              ) : (
+                <PanelLeftClose className="h-5 w-5" />
+              )}
+            </Button>
             <div className="lg:hidden h-8 w-8 rounded-lg overflow-hidden bg-card border border-border/60 p-0.5 shrink-0">
               <img src="/logo.svg" alt="ReserBot" className="h-full w-full object-contain" />
             </div>
