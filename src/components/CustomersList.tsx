@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Users, PhoneCall, Calendar, MessageCircle, X, Search, Send, Edit, UtensilsCrossed } from "lucide-react";
+import { Users, PhoneCall, Calendar, MessageCircle, X, Search, Send, Edit, UtensilsCrossed, AlertCircle, MessageSquare } from "lucide-react";
 import { CustomerIdentifier } from "@/components/CustomerIdentifier";
 import { getCustomers, getConversations, sendMessage, type Conversation } from "@/services/api";
 import { format, parseISO } from "date-fns";
@@ -232,8 +232,9 @@ const CustomersList = () => {
                 {t("customers.visits", { count: realVisitCounts.get(customer.phone) || 0 })}
               </Badge>
               {customer.no_show_count > 0 && (
-                <Badge variant="destructive" className="flex items-center gap-1">
-                  ❌ {customer.no_show_count} no-show{customer.no_show_count > 1 ? 's' : ''}
+                <Badge variant="destructive" className="flex items-center gap-1 tabular-nums">
+                  <AlertCircle className="h-3 w-3" />
+                  {customer.no_show_count} no-show{customer.no_show_count > 1 ? 's' : ''}
                 </Badge>
               )}
             </div>
@@ -285,75 +286,81 @@ const CustomersList = () => {
         </div>
       )}
 
-      {/* Diàleg de converses estil xat */}
+      {/* Diàleg de converses estil WhatsApp (pantalla completa en mòbil, modal en desktop) */}
       {conversationsDialogOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-0 sm:p-4"
           onClick={handleCloseDialog}
         >
-          <div 
-            className="bg-card border border-border rounded-lg w-full max-w-2xl h-[600px] flex flex-col shadow-elegant"
+          <div
+            className="bg-card sm:border sm:border-border sm:rounded-2xl w-full sm:max-w-2xl h-[100dvh] sm:h-[640px] sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-border bg-card shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   <MessageCircle className="h-5 w-5 text-primary" />
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold">
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-bold truncate">
                     {customers?.find(c => c.phone === selectedCustomer)?.name}
                   </h3>
-                  <p className="text-sm text-muted-foreground">{selectedCustomer}</p>
+                  <p className="text-xs text-muted-foreground truncate">{selectedCustomer}</p>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleCloseDialog}>
+              <Button variant="ghost" size="icon" className="rounded-full shrink-0" onClick={handleCloseDialog}>
                 <X className="h-5 w-5" />
               </Button>
             </div>
 
-            {/* Missatges */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {/* Missatges (client a l'esquerra, restaurant/bot a la dreta estil WhatsApp) */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
               {conversationsLoading ? (
                 <div className="text-center py-8 text-muted-foreground">{tCommon("loading")}</div>
               ) : conversations && conversations.length > 0 ? (
-                conversations.map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`flex ${conv.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
+                conversations.map((conv) => {
+                  const isClient = conv.role === 'user';
+                  return (
                     <div
-                      className={`max-w-[70%] rounded-lg px-4 py-2 ${
-                        conv.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted'
-                      }`}
+                      key={conv.id}
+                      className={`flex ${isClient ? 'justify-start' : 'justify-end'}`}
                     >
-                      <p className="text-sm whitespace-pre-wrap break-words">{conv.content}</p>
-                      <p className="text-xs mt-1 opacity-70 flex items-center gap-1">
-                        {conv.channel === 'voice' ? <span>📞</span> : <span>💬</span>}
-                        {format(new Date(conv.created_at), "HH:mm - d MMM", { locale: dateLocale })}
-                      </p>
+                      <div
+                        className={`max-w-[82%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 shadow-xs ${
+                          isClient
+                            ? 'bg-card border border-border/80 text-foreground rounded-bl-md'
+                            : 'bg-primary text-primary-foreground rounded-br-md'
+                        }`}
+                      >
+                        <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">{conv.content}</p>
+                        <p className="text-[11px] mt-1 opacity-75 flex items-center gap-1 tabular-nums">
+                          {conv.channel === 'voice' ? (
+                            <PhoneCall className="h-3 w-3" />
+                          ) : (
+                            <MessageSquare className="h-3 w-3" />
+                          )}
+                          {format(new Date(conv.created_at), "HH:mm · d MMM", { locale: dateLocale })}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   {t("customers.noConversations")}
                 </div>
               )}
-              {/* Referència per fer scroll automàtic */}
               <div ref={messagesEndRef} />
             </div>
 
             {/* Input per enviar missatge */}
-            <div className="p-4 border-t border-border bg-muted/30">
+            <div className="p-3 sm:p-4 pb-safe border-t border-border bg-card shrink-0">
               <div className="flex gap-2">
                 <Input
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
-                  onKeyPress={(e) => {
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
                       handleSendMessage();
@@ -361,12 +368,13 @@ const CustomersList = () => {
                   }}
                   placeholder={t("customers.writeMessage")}
                   disabled={sendingMessage}
-                  className="flex-1"
+                  className="flex-1 h-10 rounded-xl"
                 />
                 <Button
                   onClick={handleSendMessage}
                   disabled={sendingMessage || !messageText.trim()}
                   size="icon"
+                  className="h-10 w-10 rounded-xl shrink-0"
                 >
                   <Send className="h-4 w-4" />
                 </Button>
