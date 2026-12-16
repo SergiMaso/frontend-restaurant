@@ -188,14 +188,14 @@ const MediaManager = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{t("media.title")}</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl sm:text-2xl font-bold">{t("media.title")}</h2>
           <p className="text-sm text-muted-foreground">
             {t("media.subtitle")}
           </p>
         </div>
-        <Button onClick={() => setUploadDialogOpen(true)}>
+        <Button onClick={() => setUploadDialogOpen(true)} className="w-full sm:w-auto h-10 rounded-xl shrink-0">
           <Plus className="h-4 w-4 mr-2" />
           {t("media.upload")}
         </Button>

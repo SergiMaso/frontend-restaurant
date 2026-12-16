@@ -282,159 +282,157 @@ const ClientConfigManager = () => {
     );
   }
 
+  const renderConfigEditor = (config: (typeof configs)[number]) => (
+    config.value_type === 'bool' ? (
+      <div className="flex items-center gap-2">
+        <Switch
+          // Stored as Python's 'True'/'False', typed as
+          // 'true'/'false' by this switch — compare loosely so
+          // the toggle does not start in the wrong position.
+          checked={String(editValue).toLowerCase() === 'true'}
+          onCheckedChange={(checked) => setEditValue(checked ? 'true' : 'false')}
+        />
+        <span className="text-sm text-muted-foreground">
+          {String(editValue).toLowerCase() === 'true' ? 'true' : 'false'}
+        </span>
+      </div>
+    ) : config.key === 'voice_provider' ? (
+      // A typed free-text value here silently breaks voice:
+      // the backend raises "Unknown voice_provider" and the
+      // call falls through to the error TwiML, so a typo is
+      // only discovered by someone phoning the restaurant.
+      <Select value={editValue} onValueChange={setEditValue}>
+        <SelectTrigger className="w-full md:max-w-[220px]">
+          <SelectValue placeholder="Select provider" />
+        </SelectTrigger>
+        <SelectContent>
+          {VOICE_PROVIDER_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+          {editValue
+            && !VOICE_PROVIDER_OPTIONS.some(o => o.value === editValue) && (
+            // Never hide what is actually stored, even if it is
+            // a value this build does not know about.
+            <SelectItem value={editValue}>{editValue} (current)</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    ) : ['elevenlabs_reasoning_effort', 'elevenlabs_service_tier'].includes(config.key) ? (
+      <Select value={editValue} onValueChange={setEditValue}>
+        <SelectTrigger className="w-full md:max-w-[220px]"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {(config.key === 'elevenlabs_reasoning_effort' ? ['none', 'low'] : ['default', 'fast']).map(value => (
+            <SelectItem key={value} value={value}>{value}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : config.key === 'elevenlabs_rates' ? (
+      <textarea aria-label="ElevenLabs rates JSON" className="w-full min-h-32 border rounded-lg bg-background p-2 font-mono text-xs"
+        value={editValue} onChange={event => setEditValue(event.target.value)} />
+    ) : config.key in REASONING_PICKERS ? (
+      // A list, not free text: the API refuses anything
+      // outside these values with a 400.
+      <Select value={editValue} onValueChange={setEditValue}>
+        <SelectTrigger className="w-full md:max-w-[220px]">
+          <SelectValue placeholder={REASONING_PICKERS[config.key].placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {REASONING_PICKERS[config.key].options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : config.key === 'timezone' ? (
+      <Select value={editValue} onValueChange={setEditValue}>
+        <SelectTrigger className="w-full md:max-w-[220px]">
+          <SelectValue placeholder="Select timezone" />
+        </SelectTrigger>
+        <SelectContent>
+          {TIMEZONE_OPTIONS.map((tz) => (
+            <SelectItem key={tz} value={tz}>{tz}</SelectItem>
+          ))}
+          {editValue && !TIMEZONE_OPTIONS.includes(editValue) && (
+            <SelectItem value={editValue}>{editValue} (current)</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    ) : (
+      <Input
+        value={editValue}
+        onChange={(e) => setEditValue(e.target.value)}
+        className="w-full md:max-w-[180px]"
+        autoFocus
+        {...(config.key === 'payment_expiry_minutes' ? { type: 'number', min: 30 } : {})}
+      />
+    )
+  );
+
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 shadow-card">
-        <CardHeader>
+      <Card className="border-border/60 shadow-card rounded-2xl overflow-hidden">
+        <CardHeader className="p-4 sm:p-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
+            <div className="p-2 bg-primary/10 rounded-xl shrink-0">
               <Settings className="h-5 w-5 text-primary" />
             </div>
-            <div>
-              <CardTitle>{t("config.title")}</CardTitle>
-              <CardDescription>
+            <div className="min-w-0">
+              <CardTitle className="font-display text-lg sm:text-xl">{t("config.title")}</CardTitle>
+              <CardDescription className="mt-0.5">
                 {t("config.subtitle")}
               </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 sm:p-6 pt-0">
           <div className="space-y-8">
             {Object.entries(groupedConfigs).map(
               ([category, categoryConfigs]) => (
                 <div key={category} className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-sm font-medium">
+                    <Badge variant="outline" className="text-xs sm:text-sm font-medium rounded-full px-3 py-1">
                       {categoryNames[category] || category}
                     </Badge>
                     <div className="flex-1 h-px bg-border"></div>
                   </div>
 
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[30%]">{t("config.key")}</TableHead>
-                        <TableHead className="w-[20%]">{t("config.value")}</TableHead>
-                        <TableHead className="w-[35%]">{t("config.description")}</TableHead>
-                        <TableHead className="text-right w-[15%]">
-                          {t("config.actions")}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {categoryConfigs.map((config) => (
-                        <TableRow
+                  {/* MOBILE CARDS (< md) */}
+                  <div className="md:hidden space-y-2.5">
+                    {categoryConfigs.map((config) => {
+                      const isEditing = editingKey === config.key;
+                      const isReadOnly = ['stripe_account_id', 'stripe_onboarding_complete'].includes(config.key);
+                      return (
+                        <div
                           key={config.key}
-                          className="hover:bg-muted/30"
+                          className="rounded-xl border border-border/70 bg-card p-3.5 space-y-2.5 shadow-sm"
                         >
-                          <TableCell className="font-mono text-sm text-muted-foreground">
-                            {config.key}
-                          </TableCell>
-                          <TableCell>
-                            {editingKey === config.key ? (
-                              // A boolean is a switch, not a text box. The backend coerces
-                              // whatever it receives with `value.lower() in ('true','1','yes')`,
-                              // so typing "activat" or "Activado" — the obvious thing to
-                              // write next to a description in your own language — saved
-                              // False and silently turned the setting off.
-                              config.value_type === 'bool' ? (
-                                <div className="flex items-center gap-2">
-                                  <Switch
-                                    // Stored as Python's 'True'/'False', typed as
-                                    // 'true'/'false' by this switch — compare loosely so
-                                    // the toggle does not start in the wrong position.
-                                    checked={String(editValue).toLowerCase() === 'true'}
-                                    onCheckedChange={(checked) => setEditValue(checked ? 'true' : 'false')}
-                                  />
-                                  <span className="text-sm text-muted-foreground">
-                                    {String(editValue).toLowerCase() === 'true' ? 'true' : 'false'}
-                                  </span>
-                                </div>
-                              ) : config.key === 'voice_provider' ? (
-                                // A typed free-text value here silently breaks voice:
-                                // the backend raises "Unknown voice_provider" and the
-                                // call falls through to the error TwiML, so a typo is
-                                // only discovered by someone phoning the restaurant.
-                                <Select value={editValue} onValueChange={setEditValue}>
-                                  <SelectTrigger className="max-w-[220px]">
-                                    <SelectValue placeholder="Select provider" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {VOICE_PROVIDER_OPTIONS.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                    {editValue
-                                      && !VOICE_PROVIDER_OPTIONS.some(o => o.value === editValue) && (
-                                      // Never hide what is actually stored, even if it is
-                                      // a value this build does not know about.
-                                      <SelectItem value={editValue}>{editValue} (current)</SelectItem>
-                                    )}
-                                  </SelectContent>
-                                </Select>
-                              ) : ['elevenlabs_reasoning_effort', 'elevenlabs_service_tier'].includes(config.key) ? (
-                                <Select value={editValue} onValueChange={setEditValue}>
-                                  <SelectTrigger><SelectValue /></SelectTrigger>
-                                  <SelectContent>
-                                    {(config.key === 'elevenlabs_reasoning_effort' ? ['none', 'low'] : ['default', 'fast']).map(value => (
-                                      <SelectItem key={value} value={value}>{value}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              ) : config.key === 'elevenlabs_rates' ? (
-                                <textarea aria-label="ElevenLabs rates JSON" className="w-full min-h-32 border rounded p-2 font-mono text-xs"
-                                  value={editValue} onChange={event => setEditValue(event.target.value)} />
-                              ) : config.key in REASONING_PICKERS ? (
-                                // A list, not free text: the API refuses anything
-                                // outside these values with a 400.
-                                <Select value={editValue} onValueChange={setEditValue}>
-                                  <SelectTrigger className="max-w-[220px]">
-                                    <SelectValue placeholder={REASONING_PICKERS[config.key].placeholder} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {REASONING_PICKERS[config.key].options.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              ) : config.key === 'timezone' ? (
-                                <Select value={editValue} onValueChange={setEditValue}>
-                                  <SelectTrigger className="max-w-[220px]">
-                                    <SelectValue placeholder="Select timezone" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {TIMEZONE_OPTIONS.map((tz) => (
-                                      <SelectItem key={tz} value={tz}>{tz}</SelectItem>
-                                    ))}
-                                    {editValue && !TIMEZONE_OPTIONS.includes(editValue) && (
-                                      <SelectItem value={editValue}>{editValue} (current)</SelectItem>
-                                    )}
-                                  </SelectContent>
-                                </Select>
-                              ) : (
-                                <Input
-                                  value={editValue}
-                                  onChange={(e) => setEditValue(e.target.value)}
-                                  className="max-w-[150px]"
-                                  autoFocus
-                                  {...(config.key === 'payment_expiry_minutes' ? { type: 'number', min: 30 } : {})}
-                                />
-                              )
-                            ) : (
-                              <span className="font-medium">{config.value}</span>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-mono text-xs text-muted-foreground break-all pt-1">
+                              {config.key}
+                            </span>
+                            {!isEditing && !isReadOnly && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 px-2.5 rounded-lg shrink-0 text-xs"
+                                onClick={() => handleEdit(config.key, config.value)}
+                              >
+                                <Pencil className="h-3.5 w-3.5 mr-1" />
+                                {tCommon("edit")}
+                              </Button>
                             )}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {getConfigDescription(config.key, config.description)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {editingKey === config.key ? (
-                              <div className="flex gap-2 justify-end">
+                          </div>
+
+                          {isEditing ? (
+                            <div className="space-y-2.5 pt-1">
+                              {renderConfigEditor(config)}
+                              <div className="flex gap-2">
                                 <Button
                                   size="sm"
+                                  className="flex-1 h-9 rounded-xl"
                                   onClick={() => handleSave(config.key)}
                                   disabled={updateMutation.isPending}
                                 >
@@ -444,31 +442,104 @@ const ClientConfigManager = () => {
                                 <Button
                                   size="sm"
                                   variant="outline"
+                                  className="flex-1 h-9 rounded-xl"
                                   onClick={handleCancel}
                                   disabled={updateMutation.isPending}
                                 >
                                   {tCommon("cancel")}
                                 </Button>
                               </div>
-                            ) : ['stripe_account_id', 'stripe_onboarding_complete'].includes(config.key) ? (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() =>
-                                  handleEdit(config.key, config.value)
-                                }
-                              >
-                                <Pencil className="h-4 w-4 mr-1" />
-                                {tCommon("edit")}
-                              </Button>
-                            )}
-                          </TableCell>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-medium break-words">
+                              {config.value !== "" ? (
+                                config.value
+                              ) : (
+                                <span className="text-muted-foreground italic text-xs">—</span>
+                              )}
+                            </div>
+                          )}
+
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {getConfigDescription(config.key, config.description)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* DESKTOP TABLE (>= md) */}
+                  <div className="hidden md:block rounded-xl border border-border/60 overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40">
+                          <TableHead className="w-[28%]">{t("config.key")}</TableHead>
+                          <TableHead className="w-[22%]">{t("config.value")}</TableHead>
+                          <TableHead className="w-[35%]">{t("config.description")}</TableHead>
+                          <TableHead className="text-right w-[15%]">
+                            {t("config.actions")}
+                          </TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {categoryConfigs.map((config) => (
+                          <TableRow
+                            key={config.key}
+                            className="hover:bg-muted/30"
+                          >
+                            <TableCell className="font-mono text-sm text-muted-foreground break-all">
+                              {config.key}
+                            </TableCell>
+                            <TableCell>
+                              {editingKey === config.key ? (
+                                renderConfigEditor(config)
+                              ) : (
+                                <span className="font-medium break-words">{config.value}</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {getConfigDescription(config.key, config.description)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {editingKey === config.key ? (
+                                <div className="flex gap-2 justify-end">
+                                  <Button
+                                    size="sm"
+                                    onClick={() => handleSave(config.key)}
+                                    disabled={updateMutation.isPending}
+                                  >
+                                    <Save className="h-4 w-4 mr-1" />
+                                    {tCommon("save")}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={handleCancel}
+                                    disabled={updateMutation.isPending}
+                                  >
+                                    {tCommon("cancel")}
+                                  </Button>
+                                </div>
+                              ) : ['stripe_account_id', 'stripe_onboarding_complete'].includes(config.key) ? (
+                                <span className="text-xs text-muted-foreground">—</span>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    handleEdit(config.key, config.value)
+                                  }
+                                >
+                                  <Pencil className="h-4 w-4 mr-1" />
+                                  {tCommon("edit")}
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
 
                   {category === "widget" && isSuperadmin && (() => {
                     const widgetEnabled = categoryConfigs.find(c => c.key === "widget_enabled")?.value === "true";
@@ -483,12 +554,12 @@ const ClientConfigManager = () => {
                       setTimeout(() => setSnippetCopied(null), 2000);
                     };
                     return (
-                      <div className="mt-4 p-4 rounded-lg border border-border bg-muted/30 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">🌐 {t("config.widget.embedTitle", "Código de inserción")}</span>
+                      <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium">{t("config.widget.embedTitle", "Código de inserción")}</span>
                             {!widgetEnabled && (
-                              <span className="text-xs text-yellow-600 bg-yellow-100 px-2 py-0.5 rounded-full">
+                              <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full">
                                 {t("config.widget.disabled", "Widget desactivado")}
                               </span>
                             )}
@@ -548,33 +619,33 @@ const ClientConfigManager = () => {
                   })()}
 
                   {category === "payment" && paymentEnabled && (
-                    <div className="mt-4 p-4 rounded-lg border border-border bg-muted/30 space-y-3">
-                      <div className="flex items-center gap-2">
+                    <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium">
                           {t("payments.stripeConnect.title")}
                         </span>
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="hidden sm:inline text-xs text-muted-foreground">—</span>
                         <span className="text-xs text-muted-foreground">
                           {t("payments.stripeConnect.description")}
                         </span>
                       </div>
 
                       {stripeStatus?.connected && stripeStatus?.details_submitted ? (
-                        <div className="flex items-center gap-3">
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                          <Badge className="bg-green-100 text-green-800 border-green-300">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          <Badge variant="outline" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                             {t("payments.stripeConnect.connected")}
                           </Badge>
                           {stripeStatus.account_id && (
-                            <span className="text-xs text-muted-foreground font-mono">
+                            <span className="text-xs text-muted-foreground font-mono break-all">
                               {t("payments.stripeConnect.accountId")}: {stripeStatus.account_id}
                             </span>
                           )}
                         </div>
                       ) : stripeStatus?.connected && !stripeStatus?.details_submitted ? (
-                        <div className="flex items-center gap-3">
-                          <AlertCircle className="h-4 w-4 text-yellow-600" />
-                          <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <Badge variant="outline" className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
                             {t("payments.stripeConnect.onboardingIncomplete")}
                           </Badge>
                           <Button
