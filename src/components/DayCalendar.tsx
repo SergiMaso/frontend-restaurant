@@ -206,12 +206,28 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
   // Total body height. Rows are derived from this so the body fills the
   // visible area exactly — no leftover pixels at the bottom.
   const [bodyHeight, setBodyHeight] = useState(DEFAULT_MAJOR_ROW_HEIGHT_PX * 49);
+  const [areaFilter, setAreaFilter] = useState<"all" | "inside" | "terrace">("all");
+  const [occupiedOnly, setOccupiedOnly] = useState(false);
   const queryClient = useQueryClient();
   const { selectedRestaurant } = useRestaurant();
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
   const { dateLocale } = useLanguage();
   const appointmentsQueryKey = getAppointmentsQueryKey(selectedRestaurant?.id);
+
+  const filterLabels = useMemo(() => {
+    const lang = (i18n.language || "ca").slice(0, 2);
+    if (lang === "es") {
+      return { allAreas: "Todas", occupiedOnly: "Solo con reserva", noFilteredTables: "No hay reservas en este filtro.", resetFilters: "Mostrar todas las mesas" };
+    }
+    if (lang === "en") {
+      return { allAreas: "All", occupiedOnly: "Booked only", noFilteredTables: "No reservations match this filter.", resetFilters: "Show all tables" };
+    }
+    if (lang === "it") {
+      return { allAreas: "Tutte", occupiedOnly: "Solo prenotati", noFilteredTables: "Nessuna prenotazione con questo filtro.", resetFilters: "Mostra tutti i tavoli" };
+    }
+    return { allAreas: "Totes", occupiedOnly: "Només ocupades", noFilteredTables: "No hi ha reserves amb aquest filtre.", resetFilters: "Mostrar totes les taules" };
+  }, [i18n.language]);
 
   // Drag-to-scroll functionality
   useEffect(() => {
@@ -697,11 +713,37 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
     return columns;
   };
 
-  const scheduleColumns: ScheduleColumn[] = tablesEnabled
+  const isMobile = useIsMobile();
+
+  const hasInsideTables = (tables || []).some((tb) => normalizeTableArea(tb.area) === "inside");
+  const hasTerraceTables = (tables || []).some((tb) => normalizeTableArea(tb.area) === "terrace");
+  const hasBothAreas = hasInsideTables && hasTerraceTables;
+
+  const occupiedTableIdsInView = useMemo(() => {
+    const ids = new Set<number>();
+    (reservations || []).forEach((r: Appointment) => {
+      (r.table_ids || []).forEach((id: number) => ids.add(id));
+    });
+    return ids;
+  }, [reservations]);
+
+  const rawScheduleColumns: ScheduleColumn[] = tablesEnabled
     ? orderedTables.map((table) => ({ key: `table-${table.id}`, table }))
     : buildAreaLanes();
 
-  const isMobile = useIsMobile();
+  // Mobile-only column filters (desktop always shows the full untouched grid)
+  const scheduleColumns: ScheduleColumn[] = isMobile
+    ? rawScheduleColumns.filter((col) => {
+        const colArea = col.table ? normalizeTableArea(col.table.area) : col.area;
+        if (hasBothAreas && areaFilter !== "all" && colArea !== areaFilter) {
+          return false;
+        }
+        if (tablesEnabled && occupiedOnly && col.table && !occupiedTableIdsInView.has(col.table.id)) {
+          return false;
+        }
+        return true;
+      })
+    : rawScheduleColumns;
 
   // Widths follow the real column count. On mobile, guarantee touch-readable column widths (>= 74px).
   const baseColMinPx = getTableColumnMinWidthPx(scheduleColumns.length);
@@ -724,13 +766,74 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
         </div>
       ) : (
         <>
-        <div className="flex gap-3 px-1 py-1.5 text-[11px] text-muted-foreground flex-wrap">
+        {/* Mobile-only quick schedule filters (Area · Booked only) */}
+        {(hasBothAreas || tablesEnabled) && (
+          <div className="md:hidden flex flex-wrap items-center gap-2 px-0.5">
+            {hasBothAreas && (
+              <div className="inline-flex items-center rounded-xl bg-muted/70 p-0.5 border border-border/60">
+                {(
+                  [
+                    { id: "all", label: filterLabels.allAreas },
+                    { id: "inside", label: t("reservations.areaInside") },
+                    { id: "terrace", label: t("reservations.areaTerrace") },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setAreaFilter(opt.id)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      areaFilter === opt.id
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {tablesEnabled && (
+              <button
+                type="button"
+                onClick={() => setOccupiedOnly((prev) => !prev)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors ${
+                  occupiedOnly
+                    ? "bg-primary/15 border-primary text-primary"
+                    : "bg-card border-border/70 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {filterLabels.occupiedOnly}
+                {occupiedOnly && ` (${scheduleColumns.length})`}
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="flex gap-3 px-1 py-1 text-[11px] text-muted-foreground flex-wrap">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-orange-500 inline-block" /><span className="w-2.5 h-2.5 rounded-sm bg-yellow-500 inline-block" />{tCommon("reservationStatus.confirmed")}</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" /><span className="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block" />{tCommon("notes")}</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-red-500 inline-block" /><span className="w-2.5 h-2.5 rounded-sm bg-red-700 inline-block" />{t("calendar.seated")}</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-green-500 inline-block" /><span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block" />{tCommon("reservationStatus.completed")}</span>
           {paymentEnabled && <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-gray-300 inline-block" /><span className="w-2.5 h-2.5 rounded-sm bg-gray-400 inline-block" />{tCommon("reservationStatus.pending_payment")}</span>}
         </div>
+        {scheduleColumns.length === 0 ? (
+          <div className="border border-border/50 rounded-xl bg-card py-12 px-4 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">{filterLabels.noFilteredTables}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl"
+              onClick={() => {
+                setOccupiedOnly(false);
+                setAreaFilter("all");
+              }}
+            >
+              {filterLabels.resetFilters}
+            </Button>
+          </div>
+        ) : (
         <div className="border border-border/50 rounded-lg overflow-hidden bg-card relative" style={{ height: isFullscreen ? 'calc(100vh - 120px)' : '70vh' }}>
           <div ref={scrollContainerRef} className="overflow-auto relative h-full">
             <div style={{ minWidth: wideScheduleMinWidth }}>
@@ -915,6 +1018,7 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
             </div>
           </div>
         </div>
+        )}
         </>
       )}
 
