@@ -6,7 +6,23 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useRestaurant } from "@/contexts/RestaurantContext";
 import { getAppointmentsQueryKey, useAppointmentsQuery } from "@/hooks/useAppointmentsQuery";
 import { useTenantKey } from "@/hooks/useTenantKey";
-import { Pencil, Trash2, User, UserCheck, XCircle } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  User,
+  UserCheck,
+  XCircle,
+  Phone,
+  Users,
+  Calendar as CalendarIcon,
+  Clock,
+  UtensilsCrossed,
+  FileText,
+  CreditCard,
+  CheckCircle2,
+  LogOut as LeaveIcon,
+} from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { CustomerIdentifier } from "@/components/CustomerIdentifier";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +33,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { deleteAppointment, getTables, markAppointmentSeated, markAppointmentLeft, markAppointmentNoShow, markAppointmentPaid, getAppointmentPayment, type Appointment, type Table } from "@/services/api";
 import { useRestaurantConfig } from "@/hooks/useRestaurantConfig";
 import { toast } from "sonner";
@@ -678,13 +701,16 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
     ? orderedTables.map((table) => ({ key: `table-${table.id}`, table }))
     : buildAreaLanes();
 
-  // Widths follow the real column count. In capacity mode that is the number of lanes,
-  // not the number of seats, so a hundred-seat dining room is only as wide as its
-  // busiest moment needs — usually a handful of columns.
-  const tableColumnMinWidth = `${getTableColumnMinWidthPx(scheduleColumns.length)}px`;
-  const wideScheduleMinWidth = scheduleColumns.length > 15
-    ? `${scheduleColumns.length * DENSE_TABLE_COLUMN_MIN_WIDTH_PX + 48}px`
-    : undefined;
+  const isMobile = useIsMobile();
+
+  // Widths follow the real column count. On mobile, guarantee touch-readable column widths (>= 74px).
+  const baseColMinPx = getTableColumnMinWidthPx(scheduleColumns.length);
+  const effectiveColMinPx = isMobile ? Math.max(baseColMinPx, 74) : baseColMinPx;
+  const tableColumnMinWidth = `${effectiveColMinPx}px`;
+  const wideScheduleMinWidth =
+    isMobile || scheduleColumns.length > 15
+      ? `${scheduleColumns.length * effectiveColMinPx + 48}px`
+      : undefined;
 
   const gridTemplateColumns = `48px repeat(${scheduleColumns.length}, minmax(${tableColumnMinWidth}, 1fr))`;
 
@@ -730,9 +756,9 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
                       key={column.key}
                       className={`px-1 py-1.5 text-[10px] font-semibold text-center border-r ${
                         isDisabledTable
-                          ? "border-rose-300/90 bg-rose-100/90 text-rose-900"
+                          ? "border-rose-300/90 bg-rose-100/90 text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/60 dark:text-rose-200"
                           : isTerrace
-                          ? "border-amber-200/80 bg-amber-100/90 text-amber-900"
+                          ? "border-amber-200/80 bg-amber-100/90 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200"
                           : "border-border/50 bg-muted/95"
                       }`}
                     >
@@ -745,9 +771,9 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
                       </div>
                       <div className={`text-[9px] font-normal ${
                         isDisabledTable
-                          ? "text-rose-700"
+                          ? "text-rose-700 dark:text-rose-300"
                           : isTerrace
-                            ? "text-amber-700"
+                            ? "text-amber-700 dark:text-amber-400"
                             : "text-muted-foreground"
                       }`}>
                         {table ? `${table.capacity}p` : "\u00a0"}
@@ -834,7 +860,7 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
                         return (
                           <div
                             key={reservation.id}
-                            className={`absolute left-0 right-0 m-0.5 px-1 py-0.5 rounded text-[9px] cursor-pointer transition-all z-10 flex flex-col justify-center ${colorClass}`}
+                            className={`absolute left-0 right-0 m-0.5 px-1.5 py-0.5 rounded-md text-[11px] sm:text-[10px] cursor-pointer transition-all z-10 flex flex-col justify-center shadow-sm ${colorClass}`}
                             style={{
                               top: `${top}px`,
                               height: `${Math.max(4, height - 4)}px`,
@@ -844,13 +870,13 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
                               handleReservationClick(reservation);
                             }}
                           >
-                            <div className="font-semibold truncate text-[9px] leading-tight">
+                            <div className="font-semibold truncate text-[11px] sm:text-[10px] leading-tight">
                               {reservation.client_name}
                             </div>
-                            <div className="text-[8px] opacity-90">
+                            <div className="text-[10px] sm:text-[9px] opacity-90 tabular-nums">
                               {reservation.num_people}p
                               {tablesEnabled && isMultiTable && (
-                                <span className="ml-1">📍{reservation.table_ids.length}T</span>
+                                <span className="ml-1 font-medium">· {reservation.table_ids.length}T</span>
                               )}
                             </div>
                           </div>
@@ -892,92 +918,93 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
         </>
       )}
 
-      <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("reservations.details")}</DialogTitle>
-            <DialogDescription>
-              {selectedReservation
-                ? `${selectedReservation.client_name} · ${format(parseISO(selectedReservation.date), "d MMMM yyyy", { locale: dateLocale })}`
-                : t("reservations.details")}
-            </DialogDescription>
-          </DialogHeader>
+      {(() => {
+        const detailsBody = selectedReservation ? (
+          <div className="space-y-4">
+            <div className="flex gap-2 flex-wrap">
+              {selectedReservation.status === 'completed' && (
+                <Badge className="bg-emerald-600 text-white border-emerald-500 gap-1">
+                  <CheckCircle2 className="h-3 w-3" />
+                  {tCommon("reservationStatus.completed")}
+                </Badge>
+              )}
+              {selectedReservation.seated_at && (
+                <Badge variant="success" className="gap-1 tabular-nums">
+                  <UtensilsCrossed className="h-3 w-3" />
+                  {format(parseAsLocalTime(selectedReservation.seated_at), "HH:mm")}
+                  {selectedReservation.delay_minutes ? (
+                    <span className="ml-0.5">
+                      ({selectedReservation.delay_minutes > 0 ? '+' : ''}{selectedReservation.delay_minutes}m)
+                    </span>
+                  ) : null}
+                </Badge>
+              )}
+              {selectedReservation.left_at && (
+                <Badge variant="secondary" className="gap-1 tabular-nums">
+                  <LeaveIcon className="h-3 w-3" />
+                  {format(parseAsLocalTime(selectedReservation.left_at), "HH:mm")} ({selectedReservation.duration_minutes}m)
+                </Badge>
+              )}
+              {selectedReservation.no_show && (
+                <Badge variant="destructive" className="gap-1">
+                  <XCircle className="h-3 w-3" />
+                  {tCommon("reservationStatus.no_show")}
+                </Badge>
+              )}
+              {paymentEnabled && selectedReservation.status === 'pending_payment' && (
+                <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/30 dark:text-amber-200 gap-1">
+                  <CreditCard className="h-3 w-3" />
+                  {tCommon("reservationStatus.pending_payment")}
+                </Badge>
+              )}
+              {paymentEnabled && selectedPayment?.status === 'completed' && (
+                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-200 gap-1 tabular-nums">
+                  <CreditCard className="h-3 w-3" />
+                  {t("payments.status.completed")} · {selectedPayment.amount} {selectedPayment.currency}
+                </Badge>
+              )}
+              {paymentEnabled && selectedPayment?.status === 'refunded' && (
+                <Badge className="bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/30 dark:text-blue-200 gap-1">
+                  <CreditCard className="h-3 w-3" />
+                  {t("payments.status.refunded")}
+                </Badge>
+              )}
+            </div>
 
-          {selectedReservation && (
-            <div className="space-y-4">
-              <div className="flex gap-2 flex-wrap">
-                {selectedReservation.status === 'completed' && (
-                  <Badge className="bg-green-500 text-white border-green-400">
-                    ✅ {tCommon("reservationStatus.completed")}
-                  </Badge>
-                )}
-                {selectedReservation.seated_at && (
-                  <Badge variant="success">
-                    🪑 {format(parseAsLocalTime(selectedReservation.seated_at), "HH:mm")}
-                    {selectedReservation.delay_minutes && (
-                      <span className="ml-1">
-                        ({selectedReservation.delay_minutes > 0 ? '+' : ''}{selectedReservation.delay_minutes} min)
-                      </span>
-                    )}
-                  </Badge>
-                )}
-                {selectedReservation.left_at && (
-                  <Badge variant="secondary">
-                    👋 {format(parseAsLocalTime(selectedReservation.left_at), "HH:mm")}
-                    ({selectedReservation.duration_minutes} min)
-                  </Badge>
-                )}
-                {selectedReservation.no_show && (
-                  <Badge variant="destructive">
-                    ❌ {tCommon("reservationStatus.no_show")}
-                  </Badge>
-                )}
-                {paymentEnabled && selectedReservation.status === 'pending_payment' && (
-                  <Badge className="bg-gray-100 text-gray-600 border-gray-300">
-                    💳 {tCommon("reservationStatus.pending_payment")}
-                  </Badge>
-                )}
-                {paymentEnabled && selectedPayment?.status === 'completed' && (
-                  <Badge className="bg-green-100 text-green-800 border-green-300">
-                    💳 {t("payments.status.completed")} · {selectedPayment.amount} {selectedPayment.currency}
-                  </Badge>
-                )}
-                {paymentEnabled && selectedPayment?.status === 'refunded' && (
-                  <Badge className="bg-blue-100 text-blue-800 border-blue-300">
-                    💳 {t("payments.status.refunded")}
-                  </Badge>
-                )}
-              </div>
-
-              <div className="space-y-3 text-sm">
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">👤 {tCommon("name")}:</span>
-                  <span>{selectedReservation.client_name}</span>
+            <div className="grid grid-cols-2 gap-2.5 text-sm">
+              <div className="rounded-xl bg-muted/50 p-3 flex items-center gap-2.5">
+                <Clock className="h-4 w-4 text-primary shrink-0" />
+                <div>
+                  <p className="text-[11px] text-muted-foreground">{tCommon("time")}</p>
+                  <p className="font-semibold tabular-nums">{format(parseAsLocalTime(selectedReservation.start_time), "HH:mm")}</p>
                 </div>
-
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">📞 {tCommon("phone")}:</span>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3 flex items-center gap-2.5">
+                <Users className="h-4 w-4 text-primary shrink-0" />
+                <div>
+                  <p className="text-[11px] text-muted-foreground">{t("reservations.guests")}</p>
+                  <p className="font-semibold tabular-nums">{selectedReservation.num_people}</p>
+                </div>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3 flex items-center gap-2.5 col-span-2">
+                <Phone className="h-4 w-4 text-primary shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] text-muted-foreground">{tCommon("phone")}</p>
                   <CustomerIdentifier phone={selectedReservation.phone} bsuid={(selectedReservation as any).bsuid} showIcon={false} />
                 </div>
-
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">👥 {t("reservations.guests")}:</span>
-                  <span>{selectedReservation.num_people}</span>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3 flex items-center gap-2.5">
+                <CalendarIcon className="h-4 w-4 text-primary shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">{tCommon("date")}</p>
+                  <p className="font-medium truncate">{format(parseISO(selectedReservation.date), "d MMM yyyy", { locale: dateLocale })}</p>
                 </div>
-
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">📅 {tCommon("date")}:</span>
-                  <span>{format(parseISO(selectedReservation.date), "d MMMM yyyy", { locale: dateLocale })}</span>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">🕐 {tCommon("time")}:</span>
-                  <span>{format(parseAsLocalTime(selectedReservation.start_time), "HH:mm")}</span>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <span className="font-semibold min-w-[100px]">🪑 {t("reservations.table")}:</span>
-                  <span>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3 flex items-center gap-2.5">
+                <UtensilsCrossed className="h-4 w-4 text-primary shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">{t("reservations.table")}</p>
+                  <p className="font-medium truncate">
                     {selectedReservation.table_numbers
                       ? (() => {
                           const parts = String(selectedReservation.table_numbers).split('+');
@@ -987,91 +1014,107 @@ const DayCalendar = ({ selectedDate, onDateChange, onEdit, isFullscreen = false,
                           return `${label}${selectedReservation.table_capacity > 0 ? ` (${selectedReservation.table_capacity})` : ''}`;
                         })()
                       : 'N/A'}
-                  </span>
-                </div>
-
-                {selectedReservation.notes && (
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-800">
-                    <div className="flex items-start gap-2">
-                      <span className="font-semibold">📝 {tCommon("notes")}:</span>
-                    </div>
-                    <p className="mt-1 text-sm whitespace-pre-wrap">{selectedReservation.notes}</p>
-                  </div>
-                )}
-              </div>
-
-              {paymentEnabled && selectedReservation.status === 'pending_payment' && (
-                <div className="flex gap-2 pt-2 border-t">
-                  <Button
-                    size="sm"
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => markPaidMutation.mutate(selectedReservation.id)}
-                    disabled={markPaidMutation.isPending}
-                  >
-                    💳 {t("payments.markAsPaid")}
-                  </Button>
-                </div>
-              )}
-
-              {!selectedReservation.no_show && (
-                <div className="flex gap-2 flex-wrap pt-2 border-t">
-                  {selectedReservation.status !== 'completed' && !selectedReservation.seated_at && (
-                    <Button
-                      onClick={handleSeated}
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                    >
-                      <User className="h-4 w-4 mr-2" />
-                      {t("calendar.seated")}
-                    </Button>
-                  )}
-
-                  {selectedReservation.status !== 'completed' && selectedReservation.seated_at && !selectedReservation.left_at && (
-                    <Button
-                      onClick={handleLeft}
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                    >
-                      <UserCheck className="h-4 w-4 mr-2" />
-                      {t("calendar.left")}
-                    </Button>
-                  )}
-
-                  {(!selectedReservation.seated_at || selectedReservation.status === 'completed') && (
-                    <Button
-                      onClick={handleNoShow}
-                      size="sm"
-                      variant="destructive"
-                      className="flex-1"
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      {tCommon("reservationStatus.no_show")}
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              <div className="flex gap-2 justify-between pt-4 border-t">
-                <Button variant="destructive" onClick={handleDeleteClick}>
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  {tCommon("delete")}
-                </Button>
-                <div className="flex gap-2 ml-auto">
-                  <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
-                    {tCommon("close")}
-                  </Button>
-                  <Button onClick={handleEdit}>
-                    <Pencil className="h-4 w-4 mr-2" />
-                    {tCommon("edit")}
-                  </Button>
+                  </p>
                 </div>
               </div>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
+            {selectedReservation.notes && (
+              <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800/70">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>{tCommon("notes")}</span>
+                </div>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{selectedReservation.notes}</p>
+              </div>
+            )}
+
+            {paymentEnabled && selectedReservation.status === 'pending_payment' && (
+              <div className="flex gap-2 pt-2 border-t">
+                <Button
+                  className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+                  onClick={() => markPaidMutation.mutate(selectedReservation.id)}
+                  disabled={markPaidMutation.isPending}
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  {t("payments.markAsPaid")}
+                </Button>
+              </div>
+            )}
+
+            {!selectedReservation.no_show && (
+              <div className="flex gap-2 flex-wrap pt-2 border-t">
+                {selectedReservation.status !== 'completed' && !selectedReservation.seated_at && (
+                  <Button onClick={handleSeated} variant="default" className="flex-1 h-11 rounded-xl">
+                    <User className="h-4 w-4 mr-2" />
+                    {t("calendar.seated")}
+                  </Button>
+                )}
+
+                {selectedReservation.status !== 'completed' && selectedReservation.seated_at && !selectedReservation.left_at && (
+                  <Button onClick={handleLeft} variant="default" className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">
+                    <UserCheck className="h-4 w-4 mr-2" />
+                    {t("calendar.left")}
+                  </Button>
+                )}
+
+                {(!selectedReservation.seated_at || selectedReservation.status === 'completed') && (
+                  <Button onClick={handleNoShow} variant="outline" className="flex-1 h-11 rounded-xl text-destructive border-destructive/40 hover:bg-destructive/10">
+                    <XCircle className="h-4 w-4 mr-2" />
+                    {tCommon("reservationStatus.no_show")}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-2 justify-between pt-3 border-t">
+              <Button variant="ghost" onClick={handleDeleteClick} className="h-10 rounded-xl text-destructive hover:bg-destructive/10">
+                <Trash2 className="h-4 w-4 mr-1.5" />
+                {tCommon("delete")}
+              </Button>
+              <div className="flex gap-2 ml-auto">
+                <Button variant="outline" onClick={() => setDetailsDialogOpen(false)} className="h-10 rounded-xl">
+                  {tCommon("close")}
+                </Button>
+                <Button onClick={handleEdit} className="h-10 rounded-xl">
+                  <Pencil className="h-4 w-4 mr-1.5" />
+                  {tCommon("edit")}
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : null;
+
+        const detailsSubtitle = selectedReservation
+          ? `${selectedReservation.client_name} · ${format(parseISO(selectedReservation.date), "d MMMM yyyy", { locale: dateLocale })}`
+          : t("reservations.details");
+
+        if (isMobile) {
+          return (
+            <Drawer open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
+              <DrawerContent className="pb-safe max-h-[90dvh]">
+                <DrawerHeader className="text-left pb-2">
+                  <DrawerTitle className="font-display">{selectedReservation?.client_name || t("reservations.details")}</DrawerTitle>
+                  <DrawerDescription>{detailsSubtitle}</DrawerDescription>
+                </DrawerHeader>
+                <div className="px-4 pb-6 overflow-y-auto">{detailsBody}</div>
+              </DrawerContent>
+            </Drawer>
+          );
+        }
+
+        return (
+          <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
+            <DialogContent className="max-w-md rounded-2xl">
+              <DialogHeader>
+                <DialogTitle className="font-display">{selectedReservation?.client_name || t("reservations.details")}</DialogTitle>
+                <DialogDescription>{detailsSubtitle}</DialogDescription>
+              </DialogHeader>
+              {detailsBody}
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
 
       <DeleteReservationDialog
         open={deleteDialogOpen}
