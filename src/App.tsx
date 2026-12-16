@@ -54,6 +54,7 @@ const App = () => (
                   <Routes>
                     {/* Rutes públiques */}
                     <Route path="/login" element={<Login />} />
+                    <Route path="/demo" element={<Login autoDemo />} />
                     <Route path="/register" element={<Register />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
