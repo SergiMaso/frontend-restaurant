@@ -205,70 +205,86 @@ const CustomersList = () => {
       {filteredCustomers?.map((customer) => (
         <div
           key={customer.phone}
-          className={`p-4 rounded-lg border bg-card hover:shadow-elegant transition-all duration-300 ${
-            customer.has_reservation_today 
-              ? 'border-green-500 dark:border-green-700 shadow-md' 
-              : 'border-border'
+          className={`p-4 rounded-2xl border bg-card hover:shadow-elegant transition-all duration-200 space-y-3 ${
+            customer.has_reservation_today
+              ? 'border-emerald-500/60 dark:border-emerald-600/60 shadow-sm'
+              : 'border-border/70'
           }`}
         >
-          <div className="flex items-start justify-between mb-3">
-            <div className="space-y-1 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-lg">{customer.name}</h3>
-                {customer.has_reservation_today && (
-                  <Badge className="bg-green-500 hover:bg-green-600 text-white">
-                    <UtensilsCrossed className="h-3 w-3 mr-1" />
-                    {t("customers.hasReservationToday")}
-                  </Badge>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+          {/* Capçalera: nom + telèfon a l'esquerra, comptador de visites a la dreta */}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3 className="font-display font-bold text-base sm:text-lg leading-tight truncate">
+                {customer.name}
+              </h3>
+              <div className="text-xs sm:text-sm text-muted-foreground">
                 <CustomerIdentifier phone={customer.phone} bsuid={customer.bsuid} />
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="flex items-center gap-1">
-                <Users className="h-3 w-3" />
-                {t("customers.visits", { count: realVisitCounts.get(customer.phone) || 0 })}
+            <Badge
+              variant="outline"
+              className="shrink-0 whitespace-nowrap flex items-center gap-1 tabular-nums text-xs"
+            >
+              <Users className="h-3 w-3 shrink-0" />
+              {t("customers.visits", { count: realVisitCounts.get(customer.phone) || 0 })}
+            </Badge>
+          </div>
+
+          {/* Badges (idioma, reserva avui, no-shows) i última visita */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="secondary" className="text-xs">
+                {getLanguageLabel(customer.language)}
               </Badge>
+              {customer.has_reservation_today && (
+                <Badge
+                  variant="outline"
+                  className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-xs flex items-center gap-1"
+                >
+                  <UtensilsCrossed className="h-3 w-3 shrink-0" />
+                  {t("customers.hasReservationToday")}
+                </Badge>
+              )}
               {customer.no_show_count > 0 && (
-                <Badge variant="destructive" className="flex items-center gap-1 tabular-nums">
-                  <AlertCircle className="h-3 w-3" />
+                <Badge
+                  variant="outline"
+                  className="bg-destructive/15 text-destructive border-destructive/30 text-xs flex items-center gap-1 tabular-nums"
+                >
+                  <AlertCircle className="h-3 w-3 shrink-0" />
                   {customer.no_show_count} no-show{customer.no_show_count > 1 ? 's' : ''}
                 </Badge>
               )}
             </div>
-          </div>
 
-          <div className="space-y-2 text-sm mb-3">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Badge variant="secondary">
-                {getLanguageLabel(customer.language)}
-              </Badge>
-              <span className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+              <Calendar className="h-3.5 w-3.5 shrink-0" />
+              <span>
                 {t("customers.lastVisit")}: {format(new Date(customer.last_visit), "d MMM yyyy", { locale: dateLocale })}
               </span>
             </div>
           </div>
 
-          {/* Botons d'acció */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* Botons d'acció: xat ample + botó compacte d'editar */}
+          <div className="flex items-center gap-2 pt-0.5">
             <Button
               variant="outline"
               size="sm"
+              className="flex-1 h-10 rounded-xl"
               onClick={() => handleViewConversations(customer.phone)}
             >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              {t("customers.viewConversations")}
+              <MessageCircle className="h-4 w-4 mr-2 shrink-0" />
+              <span className="truncate">{t("customers.viewConversations")}</span>
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              className="h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl shrink-0"
               onClick={() => handleEditCustomer(customer)}
+              title={t("customers.edit")}
+              aria-label={t("customers.edit")}
             >
-              <Edit className="h-4 w-4 mr-2" />
-              {t("customers.edit")}
+              <Edit className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline ml-2 text-sm">{t("customers.edit")}</span>
             </Button>
           </div>
         </div>
